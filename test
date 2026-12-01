@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eDominations Wiki DMG Kalkulator</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --input-bg: #0f172a;
+            --border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --green: #22c55e;
+            --red: #f87171;
+            --amber: #fbbf24;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+            line-height: 1.4;
+        }
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            color: var(--accent);
+        }
+        .preset-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        button.preset {
+            background: #334155;
+            color: var(--text);
+            border: 1px solid #475569;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        button.preset:hover {
+            background: #475569;
+            border-color: var(--accent);
+        }
+
+        .sticky-results {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border: 1px solid var(--accent);
+            border-radius: 10px;
+            padding: 14px 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            align-items: center;
+        }
+        .res-block { display: flex; flex-direction: column; }
+        .res-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .res-value { font-size: 22px; font-weight: 700; color: var(--green); }
+        .res-value.click { color: var(--accent); }
+        .res-value.ammo { color: var(--amber); }
+        .res-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+        .sections-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+            gap: 16px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .card h2 {
+            margin: 0 0 12px 0;
+            font-size: 15px;
+            color: var(--accent);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .badge {
+            font-size: 11px;
+            background: #0f172a;
+            color: var(--muted);
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 10px;
+        }
+        .form-group.full { grid-column: 1 / -1; }
+        label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+        input[type="number"], select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 13px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .rank-preview {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin-top: 4px;
+        }
+        .rank-preview img {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+        }
+        .rank-preview-text {
+            display: flex;
+            flex-direction: column;
+            font-size: 12px;
+        }
+        .rank-preview-text strong { color: var(--text); }
+        .rank-preview-text span { color: var(--muted); font-size: 11px; }
+
+        .check-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .check-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 7px 10px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+        }
+        .check-item:hover { border-color: #334155; }
+        .check-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .check-left input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+        .check-left label {
+            margin: 0;
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .check-val {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--green);
+        }
+        .check-val.neg { color: var(--red); }
+        .warning-box {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: rgba(248, 113, 113, 0.15);
+            border: 1px solid var(--red);
+            color: #fecaca;
+            font-size: 12px;
+            display: none;
+        }
+        .info-line {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+        .breakdown {
+            margin-top: 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .breakdown strong { color: var(--text); }
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .b-pill {
+            background: #0f172a;
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>⚔️ eDominations Damage Kalkulator</h1>
+        <div class="preset-bar">
+            <button type="button" class="preset" onclick="loadWikiExample1()">Wiki Primer 1 (Q5 Air R3)</button>
+            <button type="button" class="preset" onclick="loadWikiExample2()">Wiki Primer 2 (Q6 Wep R1)</button>
+            <button type="button" class="preset" onclick="loadWikiExample3()">Wiki Primer 3 (Q5 Air + Boost/NE/Epic)</button>
+            <button type="button" class="preset" onclick="resetForm()">Resetuj</button>
+        </div>
+    </header>
+
+    <!-- REZULTAT -->
+    <div class="sticky-results">
+        <div class="res-block">
+            <span class="res-label">Šteta po 1 udarcu (1 Hit)</span>
+            <span class="res-value" id="resHit">0</span>
+            <span class="res-sub" id="resBaseInfo">Base DMG: 0</span>
+        </div>
+        <div class="res-block">
+            <span class="res-label">Šteta za 1 komad (<span id="resHitsPerItem">10</span> hits)</span>
+            <span class="res-value click" id="resPerItem">0</span>
+            <span class="res-sub" id="resRoundInfo">Runda: Round 3 (Air)</span>
+        </div>
+        <div class="res-block">
+            <span class="res-label">Ukupno za <span id="resQtyLabel">1</span> kom. (<span id="resTotalHitsLabel">10</span> hits)</span>
+            <span class="res-value ammo" id="resTotal">0</span>
+            <span class="res-sub" id="resEnergyInfo">Potrebna energija: 100</span>
+        </div>
+    </div>
+
+    <div class="sections-grid">
+        <!-- 1. OSNOVNI PODACI IGRAČA -->
+        <div class="card">
+            <h2>1. Profil Igrača <span class="badge">Base & Rank</span></h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="xp">Ukupno XP (Experience):</label>
+                    <input type="number" id="xp" value="1000000" min="0" step="1000">
+                    <span class="info-line" id="xpInfo">XP Part: 1,125 | Catch-up: +9.3%</span>
+                </div>
+                <div class="form-group" id="levelGroup" style="display:none;">
+                    <label for="playerLevel">Profile Level (samo ako je XP &lt; 10,000):</label>
+                    <input type="number" id="playerLevel" value="1" min="1" max="50">
+                    <span class="info-line">Za &lt;10k XP koristi se Level × 5</span>
+                </div>
+                <div class="form-group">
+                    <label for="strength">Snaga (Strength):</label>
+                    <input type="number" id="strength" value="30000" min="0" step="100">
+                </div>
+
+                <!-- RANK POENI + PADALICA -->
+                <div class="form-group">
+                    <label for="rankPoints">Rank Poeni (automatski bira čin):</label>
+                    <input type="number" id="rankPoints" value="37000000" min="0" step="1000">
+                </div>
+                <div class="form-group">
+                    <label for="equipment">Equipment Bonus (%):</label>
+                    <input type="number" id="equipment" value="0" min="0" max="200" step="0.1">
+                    <span class="info-line">Pun Q5 set ≈ 12.6%</span>
+                </div>
+
+                <div class="form-group full">
+                    <label for="rankSelect">Vojni Čin (1 – 96):</label>
+                    <select id="rankSelect"></select>
+                    <div class="rank-preview">
+                        <img id="rankImg" src="https://www.edominations.com/public/game/ranks/60.png" alt="Rank ikona" onerror="this.style.display='none'">
+                        <div class="rank-preview-text">
+                            <strong id="rankTitle">#60 SF First Lieutenant (+300% DMG / x4.00)</strong>
+                            <span id="rankNextInfo">Prag: 37,000,000 RP | Do sledećeg: 6,000,000 RP</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. ORUŽJE, RUNDA I KOLIČINA -->
+        <div class="card">
+            <h2>2. Oružje, Runda i Količina <span class="badge">Ammo & Round</span></h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="round">Runda bitke (Round):</label>
+                    <select id="round">
+                        <option value="1">Round 1 (Urban)</option>
+                        <option value="2">Round 2 (Land)</option>
+                        <option value="3" selected>Round 3 (Air)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="hits">Hits po 1 komadu oružja:</label>
+                    <select id="hits">
+                        <option value="1">1 Hit (10 Energy)</option>
+                        <option value="5">5 Hits (50 Energy)</option>
+                        <option value="10" selected>10 Hits (100 Energy)</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label for="weaponQty">Koliko komada oružja / raketa želiš da ispucaš:</label>
+                    <input type="number" id="weaponQty" value="1" min="1" max="1000000" step="1">
+                    <span class="info-line" id="qtySummaryInfo">Ukupno udaraca: 10 | Ukupno energije: 100</span>
+                </div>
+                <div class="form-group full">
+                    <label for="weapon">Oružje / Vozilo / Specijalno:</label>
+                    <select id="weapon">
+                        <optgroup label="Bez oružja">
+                            <option value="bare">Bare hands (x1.0)</option>
+                        </optgroup>
+                        <optgroup label="Weapons (R1 +50% | R2 -20% | R3 -50%)">
+                            <option value="w_q1">Q1 Weapon (x1.2)</option>
+                            <option value="w_q2">Q2 Weapon (x1.4)</option>
+                            <option value="w_q3">Q3 Weapon (x1.6)</option>
+                            <option value="w_q4">Q4 Weapon (x1.8)</option>
+                            <option value="w_q5">Q5 Weapon (x2.0)</option>
+                            <option value="w_q6">Q6 Weapon (x2.5)</option>
+                        </optgroup>
+                        <optgroup label="Tanks (R1 N/A | R2 +10% | R3 -10%)">
+                            <option value="t_q1">Q1 Tank (x1.8)</option>
+                            <option value="t_q2">Q2 Tank (x2.2)</option>
+                            <option value="t_q3">Q3 Tank (x2.5)</option>
+                            <option value="t_q4">Q4 Tank (x2.8)</option>
+                            <option value="t_q5">Q5 Tank (x3.0)</option>
+                            <option value="t_q6">Q6 Tank (x3.5)</option>
+                        </optgroup>
+                        <optgroup label="Aircraft (R1 N/A | R2 N/A | R3 No change)">
+                            <option value="a_q1">Q1 Aircraft (x2.7)</option>
+                            <option value="a_q2">Q2 Aircraft (x2.9)</option>
+                            <option value="a_q3">Q3 Aircraft (x3.3)</option>
+                            <option value="a_q4">Q4 Aircraft (x3.6)</option>
+                            <option value="a_q5" selected>Q5 Aircraft (x4.0)</option>
+                            <option value="a_q6">Q6 Aircraft (x4.5)</option>
+                        </optgroup>
+                        <optgroup label="Special Weapons & Rockets">
+                            <option value="sp_mortar">Mortars (x5.0 — R1 N/A, R2/R3 0%)</option>
+                            <option value="sp_ak47">AK47 (x4.0 — sve runde 0%)</option>
+                            <option value="sp_panzer">Panzers (x6.0 — sve runde 0%)</option>
+                            <option value="sp_falcon">Falcons (x8.0 — sve runde 0%)</option>
+                            <option value="sp_icbm">ICBM / ABM (x6.0 — R1 -40%, R2 -33%, R3 0%)</option>
+                            <option value="sp_rocket">Q5 Rocket (+40,000,000 flat DMG / hit)</option>
+                        </optgroup>
+                    </select>
+                </div>
+            </div>
+            <div class="warning-box" id="weaponWarning">
+                ⚠️ Izabrano oružje nije dozvoljeno (N/A) u ovoj rundi po Wiki tabeli!
+            </div>
+        </div>
+
+        <!-- 3. BOOSTERI I ADDITIVE MODIFIERS -->
+        <div class="card">
+            <h2>3. Boosteri i Additive Modifiers <span class="badge">Sabiraju se</span></h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="booster">Damage Booster:</label>
+                    <select id="booster">
+                        <option value="0" selected>Bez boostera (0%)</option>
+                        <option value="0.10">Q1 Booster (+10%)</option>
+                        <option value="0.20">Q2 Booster (+20%)</option>
+                        <option value="0.30">Q3 Booster (+30%)</option>
+                        <option value="0.40">Q4 Booster (+40%)</option>
+                        <option value="0.50">Q5 Booster (+50%)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="muBonus">Military Unit Bonus:</label>
+                    <select id="muBonus">
+                        <option value="0" selected>Nije aktivan (0%)</option>
+                        <option value="0.02">MU Rank 1 (+2%)</option>
+                        <option value="0.04">MU Rank 2 (+4%)</option>
+                        <option value="0.07">MU Rank 3 (+7%)</option>
+                        <option value="0.10">MU Rank 4 (+10%)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="surrounded">Surrounded (Okruženi regioni 0–6):</label>
+                    <select id="surrounded">
+                        <option value="0" selected>0 regiona (0%)</option>
+                        <option value="0.02">1 region (+2%)</option>
+                        <option value="0.04">2 regiona (+4%)</option>
+                        <option value="0.06">3 regiona (+6%)</option>
+                        <option value="0.08">4 regiona (+8%)</option>
+                        <option value="0.10">5 regiona (+10%)</option>
+                        <option value="0.12">6 regiona (+12%)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="check-list">
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="warriorPack">
+                        <label for="warriorPack">Warrior Pack (dodaje se na Booster)</label>
+                    </div>
+                    <span class="check-val">+20%</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="naturalEnemy">
+                        <label for="naturalEnemy">Natural Enemy (u svojoj državi)</label>
+                    </div>
+                    <span class="check-val">+10%</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="epicBattle">
+                        <label for="epicBattle">EPIC Battle (500,000+ hits)</label>
+                    </div>
+                    <span class="check-val">+15%</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="domination">
+                        <label for="domination">Domination (samo R3, 5-0 skor)</label>
+                    </div>
+                    <span class="check-val">+3%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. SEQUENTIAL & RESISTANCE WAR BUFFS -->
+        <div class="card">
+            <h2>4. Dodatni Multiplikatori & RW <span class="badge">Množe se redom</span></h2>
+            <div class="check-list">
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="allianceCod">
+                        <label for="allianceCod">Alliance Campaign of the Day (CoD)</label>
+                    </div>
+                    <span class="check-val">x1.05</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="artillery">
+                        <label for="artillery">Artillery Ability Triggered</label>
+                    </div>
+                    <span class="check-val">x1.05</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="dsDestroyed">
+                        <label for="dsDestroyed">Defense System Destroyed (napadač, 10 min)</label>
+                    </div>
+                    <span class="check-val">x1.03</span>
+                </div>
+            </div>
+
+            <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+                <label style="color: var(--amber); margin-bottom: 8px; display:block;">Resistance War (samo za Resistance stranu):</label>
+                <div class="check-list">
+                    <div class="check-item">
+                        <div class="check-left">
+                            <input type="checkbox" id="rwSurvivor">
+                            <label for="rwSurvivor">Survivor Country Perk</label>
+                        </div>
+                        <span class="check-val">+10%</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-left">
+                            <input type="checkbox" id="rwPack">
+                            <label for="rwPack">Vive la Résistance Pack</label>
+                        </div>
+                        <span class="check-val">+20%</span>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top:8px;">
+                    <label for="rwStress">Stress Bonus (0% do 10% — 1% na svakih 500 poena iznad 500):</label>
+                    <select id="rwStress">
+                        <option value="0" selected>0% (≤ 500 Stress poena)</option>
+                        <option value="0.01">+1% (1,000+)</option>
+                        <option value="0.02">+2% (1,500+)</option>
+                        <option value="0.03">+3% (2,000+)</option>
+                        <option value="0.04">+4% (2,500+)</option>
+                        <option value="0.05">+5% (3,000+)</option>
+                        <option value="0.06">+6% (3,500+)</option>
+                        <option value="0.07">+7% (4,000+)</option>
+                        <option value="0.08">+8% (4,500+)</option>
+                        <option value="0.09">+9% (5,000+)</option>
+                        <option value="0.10">+10% (5,500+ Max)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. DAMAGE PENALTIES -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <h2>5. Damage Penalties (Negativni modifikatori) <span class="badge">Penali</span></h2>
+            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                <div class="form-group">
+                    <label for="penDisaster">Natural Disaster (0% – 15%):</label>
+                    <input type="number" id="penDisaster" value="0" min="0" max="15" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="penDs">Defense System (Aggressor u Direct War):</label>
+                    <select id="penDs">
+                        <option value="0" selected>Nema / Defender / RW (0%)</option>
+                        <option value="5">Q1 Defense System (-5%)</option>
+                        <option value="7">Q2 Defense System (-7%)</option>
+                        <option value="9">Q3 Defense System (-9%)</option>
+                        <option value="15">Q4 Defense System (-15%)</option>
+                        <option value="20">Q5 Defense System (-20%)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="penNonCore">Broj Non-Core regiona države (0.5% po reg.):</label>
+                    <input type="number" id="penNonCore" value="0" min="0" max="180" step="1">
+                    <span class="info-line" id="nonCoreInfo">Penal: 0% (Max 90%)</span>
+                </div>
+                <div class="form-group">
+                    <label for="penJudge">Judge Trial Kazna:</label>
+                    <select id="penJudge">
+                        <option value="0" selected>Nema kazne (0%)</option>
+                        <option value="20">14 dana kazna (-20%)</option>
+                        <option value="50">30 dana kazna (-50%)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 6px;">
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="ultraDefensive">
+                        <label for="ultraDefensive">Defender ima Ultra Defensive Perk</label>
+                    </div>
+                    <span class="check-val neg">+10% na DS</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="powerfulPerk">
+                        <label for="powerfulPerk">Powerful Country Perk (polovi Disaster+DS+NonCore)</label>
+                    </div>
+                    <span class="check-val">÷ 2</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="wiperActive">
+                        <label for="wiperActive">Wiper Aktivan (briše Disaster+DS+NonCore)</label>
+                    </div>
+                    <span class="check-val">0%</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-left">
+                        <input type="checkbox" id="penCitizenship">
+                        <label for="penCitizenship">Promena državljanstva (Citizenship change, 14d)</label>
+                    </div>
+                    <span class="check-val neg">-20%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DETALJAN PRIKAZ FORMULE -->
+    <div class="breakdown">
+        <strong>Detaljan prikaz proračuna po Wiki formuli:</strong>
+        <div class="breakdown-grid" id="formulaBreakdown"></div>
+    </div>
+</div>
+
+<script>
+    const RANKS = [
+        { id: 1,  name: "Recruit",                         pts: 0 },
+        { id: 2,  name: "Junior Cadet",                    pts: 15 },
+        { id: 3,  name: "Cadet",                           pts: 45 },
+        { id: 4,  name: "Cadet Senior",                    pts: 80 },
+        { id: 5,  name: "Cadet 1st Class",                 pts: 120 },
+        { id: 6,  name: "Soldier",                         pts: 170 },
+        { id: 7,  name: "Private Basic",                   pts: 250 },
+        { id: 8,  name: "Private 2nd Class",               pts: 350 },
+        { id: 9,  name: "Private",                         pts: 450 },
+        { id: 10, name: "Private 1st Class",               pts: 600 },
+        { id: 11, name: "Specialist",                      pts: 800 },
+        { id: 12, name: "Gunnery Specialist",              pts: 1000 },
+        { id: 13, name: "Technical Specialist",            pts: 1400 },
+        { id: 14, name: "Specialist 1st Class",            pts: 1850 },
+        { id: 15, name: "Ranger",                          pts: 2350 },
+        { id: 16, name: "Lance Corporal",                  pts: 3000 },
+        { id: 17, name: "Corporal",                        pts: 3750 },
+        { id: 18, name: "Fireteam Leader",                 pts: 5000 },
+        { id: 19, name: "Sergeant 3rd Class",              pts: 6500 },
+        { id: 20, name: "Sergeant 2nd Class",              pts: 9000 },
+        { id: 21, name: "Sergeant",                        pts: 12000 },
+        { id: 22, name: "Sergeant 1st Class",              pts: 15500 },
+        { id: 23, name: "Staff Sergeant",                  pts: 20000 },
+        { id: 24, name: "Gunnery Sergeant",                pts: 25000 },
+        { id: 25, name: "Master Sergeant",                 pts: 31000 },
+        { id: 26, name: "First Sergeant",                  pts: 40000 },
+        { id: 27, name: "Command Sergeant",                pts: 52000 },
+        { id: 28, name: "Master Gunnery Sergeant",         pts: 67000 },
+        { id: 29, name: "Sergeant Major",                  pts: 85000 },
+        { id: 30, name: "Company Sergeant",                pts: 110000 },
+        { id: 31, name: "Warrant Officer Candidate",       pts: 140000 },
+        { id: 32, name: "Warrant Officer",                 pts: 180000 },
+        { id: 33, name: "Chief Warrant Officer",           pts: 225000 },
+        { id: 34, name: "Chief Warrant Officer 1st Class", pts: 285000 },
+        { id: 35, name: "Master Warrant Officer",          pts: 355000 },
+        { id: 36, name: "Quartermaster",                   pts: 435000 },
+        { id: 37, name: "Officer Cadet Junior",            pts: 540000 },
+        { id: 38, name: "Officer Cadet Senior",            pts: 660000 },
+        { id: 39, name: "Ensign",                          pts: 800000 },
+        { id: 40, name: "Second Lieutenant",               pts: 950000 },
+        { id: 41, name: "First Lieutenant",                pts: 1140000 },
+        { id: 42, name: "Lieutenant Captain",              pts: 1350000 },
+        { id: 43, name: "Lieutenant",                      pts: 1600000 },
+        { id: 44, name: "Lieutenant Colonel",              pts: 1875000 },
+        { id: 45, name: "Captain Lieutenant",              pts: 2185000 },
+        { id: 46, name: "Captain",                         pts: 2550000 },
+        { id: 47, name: "Captain*",                        pts: 3000000 },
+        { id: 48, name: "Captain**",                       pts: 3500000 },
+        { id: 49, name: "Captain***",                      pts: 4150000 },
+        { id: 50, name: "Colonel",                         pts: 4900000 },
+        { id: 51, name: "Brigadier",                       pts: 5800000 },
+        { id: 52, name: "Field Marshal",                   pts: 7000000 },
+        { id: 53, name: "Commander",                       pts: 9000000 },
+        { id: 54, name: "High Commander",                  pts: 11500000 },
+        { id: 55, name: "Supreme Commander",               pts: 14500000 },
+        { id: 56, name: "Major General",                   pts: 18000000 },
+        { id: 57, name: "Lieutenant General",              pts: 22000000 },
+        { id: 58, name: "General-Field Marshal",           pts: 26500000 },
+        { id: 59, name: "General",                         pts: 31500000 },
+        { id: 60, name: "SF First Lieutenant",             pts: 37000000 },
+        { id: 61, name: "SF Sublieutenant",                pts: 43000000 },
+        { id: 62, name: "SF Lieutenant",                   pts: 50000000 },
+        { id: 63, name: "SF Lieutenant-Colonel",           pts: 100000000 },
+        { id: 64, name: "SF Lieutenant-Captain",           pts: 200000000 },
+        { id: 65, name: "SF Captain",                      pts: 500000000 },
+        { id: 66, name: "SF Captain*",                     pts: 1000000000 },
+        { id: 67, name: "SF Captain**",                    pts: 2000000000 },
+        { id: 68, name: "SF Captain***",                   pts: 4000000000 },
+        { id: 69, name: "SF Colonel",                      pts: 10000000000 },
+        { id: 70, name: "Warface",                         pts: 20000000000 },
+        { id: 71, name: "Warface*",                        pts: 30000000000 },
+        { id: 72, name: "Warface**",                       pts: 40000000000 },
+        { id: 73, name: "Warface***",                      pts: 50000000000 },
+        { id: 74, name: "Avenger",                         pts: 60000000000 },
+        { id: 75, name: "Avenger*",                        pts: 70000000000 },
+        { id: 76, name: "Avenger**",                       pts: 80000000000 },
+        { id: 77, name: "Avenger***",                      pts: 90000000000 },
+        { id: 78, name: "Godlike",                         pts: 100000000000 },
+        { id: 79, name: "Godlike*",                        pts: 310000000000 },
+        { id: 80, name: "Edominator",                      pts: 410000000000 },
+        { id: 81, name: "Edominator*",                     pts: 510000000000 },
+        { id: 82, name: "Edominator**",                    pts: 910000000000 },
+        { id: 83, name: "Skull Breaker",                   pts: 1910000000000 },
+        { id: 84, name: "Skull Breaker*",                  pts: 2910000000000 },
+        { id: 85, name: "Skull Breaker**",                 pts: 3910000000000 },
+        { id: 86, name: "Titan Destroyer",                 pts: 4910000000000 },
+        { id: 87, name: "Titan Destroyer*",                pts: 5910000000000 },
+        { id: 88, name: "Titan Destroyer**",               pts: 6910000000000 },
+        { id: 89, name: "Celestial Warlord",               pts: 7910000000000 },
+        { id: 90, name: "Celestial Warlord*",              pts: 9910000000000 },
+        { id: 91, name: "Celestial Warlord**",             pts: 11910000000000 },
+        { id: 92, name: "Celestial Warlord***",            pts: 13910000000000 },
+        { id: 93, name: "Supreme Eradicator",              pts: 15910000000000 },
+        { id: 94, name: "Supreme Eradicator*",             pts: 25910000000000 },
+        { id: 95, name: "Supreme Eradicator**",            pts: 45910000000000 },
+        { id: 96, name: "Supreme Eradicator***",           pts: 65910000000000 }
+    ];
+
+    const WEAPON_DATA = {
+        bare:      { mult: 1.0, flat: 0,        rounds: { 1: 1.0,  2: 1.0,  3: 1.0  } },
+        w_q1:      { mult: 1.2, flat: 0,        rounds: { 1: 1.5,  2: 0.8,  3: 0.5  } },
+        w_q2:      { mult: 1.4, flat: 0,        rounds: { 1: 1.5,  2: 0.8,  3: 0.5  } },
+        w_q3:      { mult: 1.6, flat: 0,        rounds: { 1: 1.5,  2: 0.8,  3: 0.5  } },
+        w_q4:      { mult: 1.8, flat: 0,        rounds: { 1: 1.5,  2: 0.8,  3: 0.5  } },
+        w_q5:      { mult: 2.0, flat: 0,        rounds: { 1: 1.5,  2: 0.8,  3: 0.5  } },
+        w_q6:      { mult: 2.5, flat: 0,        rounds: { 1: 1.5,  2: 0.8,  3: 0.5  } },
+        t_q1:      { mult: 1.8, flat: 0,        rounds: { 1: null, 2: 1.1,  3: 0.9  } },
+        t_q2:      { mult: 2.2, flat: 0,        rounds: { 1: null, 2: 1.1,  3: 0.9  } },
+        t_q3:      { mult: 2.5, flat: 0,        rounds: { 1: null, 2: 1.1,  3: 0.9  } },
+        t_q4:      { mult: 2.8, flat: 0,        rounds: { 1: null, 2: 1.1,  3: 0.9  } },
+        t_q5:      { mult: 3.0, flat: 0,        rounds: { 1: null, 2: 1.1,  3: 0.9  } },
+        t_q6:      { mult: 3.5, flat: 0,        rounds: { 1: null, 2: 1.1,  3: 0.9  } },
+        a_q1:      { mult: 2.7, flat: 0,        rounds: { 1: null, 2: null, 3: 1.0  } },
+        a_q2:      { mult: 2.9, flat: 0,        rounds: { 1: null, 2: null, 3: 1.0  } },
+        a_q3:      { mult: 3.3, flat: 0,        rounds: { 1: null, 2: null, 3: 1.0  } },
+        a_q4:      { mult: 3.6, flat: 0,        rounds: { 1: null, 2: null, 3: 1.0  } },
+        a_q5:      { mult: 4.0, flat: 0,        rounds: { 1: null, 2: null, 3: 1.0  } },
+        a_q6:      { mult: 4.5, flat: 0,        rounds: { 1: null, 2: null, 3: 1.0  } },
+        sp_mortar: { mult: 5.0, flat: 0,        rounds: { 1: null, 2: 1.0,  3: 1.0  } },
+        sp_ak47:   { mult: 4.0, flat: 0,        rounds: { 1: 1.0,  2: 1.0,  3: 1.0  } },
+        sp_panzer: { mult: 6.0, flat: 0,        rounds: { 1: 1.0,  2: 1.0,  3: 1.0  } },
+        sp_falcon: { mult: 8.0, flat: 0,        rounds: { 1: 1.0,  2: 1.0,  3: 1.0  } },
+        sp_icbm:   { mult: 6.0, flat: 0,        rounds: { 1: 0.6,  2: 0.67, 3: 1.0  } },
+        sp_rocket: { mult: 1.0, flat: 40000000, rounds: { 1: 1.0,  2: 1.0,  3: 1.0  } }
+    };
+
+    function formatNum(n) {
+        return Math.round(n).toLocaleString("en-US");
+    }
+
+    const rankSelect = document.getElementById("rankSelect");
+    RANKS.forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r.id;
+        opt.textContent = `#${r.id} ${r.name} (${r.pts.toLocaleString("en-US")} RP | +${r.id * 5}%)`;
+        if (r.id === 60) opt.selected = true;
+        rankSelect.appendChild(opt);
+    });
+
+    function updateRankPreview(rankId, currentPts) {
+        const idx = RANKS.findIndex(r => r.id === rankId);
+        const r = RANKS[idx] || RANKS[0];
+        const nextR = RANKS[idx + 1];
+        const mult = 1 + (r.id * 0.05);
+
+        const imgEl = document.getElementById("rankImg");
+        imgEl.style.display = "inline-block";
+        imgEl.src = `https://www.edominations.com/public/game/ranks/${r.id}.png`;
+
+        document.getElementById("rankTitle").textContent =
+            `#${r.id} ${r.name} (+${r.id * 5}% DMG / x${mult.toFixed(2)})`;
+
+        if (nextR) {
+            const needed = Math.max(0, nextR.pts - currentPts);
+            document.getElementById("rankNextInfo").textContent =
+                `Prag: ${formatNum(r.pts)} RP | Do #${nextR.id} ${nextR.name}: još ${formatNum(needed)} RP`;
+        } else {
+            document.getElementById("rankNextInfo").textContent =
+                `Prag: ${formatNum(r.pts)} RP | Maksimalni čin (#96)!`;
+        }
+    }
+
+    document.getElementById("rankPoints").addEventListener("input", () => {
+        const pts = Math.max(0, parseFloat(document.getElementById("rankPoints").value) || 0);
+        let matched = RANKS[0];
+        for (let i = 0; i < RANKS.length; i++) {
+            if (pts >= RANKS[i].pts) {
+                matched = RANKS[i];
+            } else {
+                break;
+            }
+        }
+        rankSelect.value = matched.id;
+        updateRankPreview(matched.id, pts);
+        calculate();
+    });
+
+    rankSelect.addEventListener("change", () => {
+        const rankId = parseInt(rankSelect.value, 10) || 1;
+        const r = RANKS.find(item => item.id === rankId) || RANKS[0];
+        document.getElementById("rankPoints").value = r.pts;
+        updateRankPreview(r.id, r.pts);
+        calculate();
+    });
+
+    function calculate() {
+        const xp = Math.max(0, parseFloat(document.getElementById("xp").value) || 0);
+        const levelGroup = document.getElementById("levelGroup");
+        let xpPart = 0;
+
+        if (xp < 10000) {
+            levelGroup.style.display = "flex";
+            const lvl = Math.max(1, parseInt(document.getElementById("playerLevel").value, 10) || 1);
+            xpPart = lvl * 5;
+        } else {
+            levelGroup.style.display = "none";
+            xpPart = 125 + 5 * Math.floor(xp / 5000);
+        }
+
+        let catchupPct = 0;
+        if (xp <= 20000000) {
+            catchupPct = 9.3;
+        } else if (xp >= 30000000) {
+            catchupPct = 0;
+        } else {
+            catchupPct = 9.3 * (30000000 - xp) / 10000000;
+        }
+        const catchupMult = 1 + (catchupPct / 100);
+        document.getElementById("xpInfo").textContent =
+            `XP Part: ${formatNum(xpPart)} | Catch-up: +${catchupPct.toFixed(3)}% (x${catchupMult.toFixed(5)})`;
+
+        const strength = Math.max(0, parseFloat(document.getElementById("strength").value) || 0);
+        const rank = parseInt(rankSelect.value, 10) || 1;
+        const rankPts = Math.max(0, parseFloat(document.getElementById("rankPoints").value) || 0);
+        updateRankPreview(rank, rankPts);
+
+        const rankMult = 1 + (rank * 0.05);
+        const coreBase = (xpPart + strength) * rankMult;
+
+        const round = parseInt(document.getElementById("round").value, 10);
+        const weaponKey = document.getElementById("weapon").value;
+        const wData = WEAPON_DATA[weaponKey];
+        const roundMod = wData.rounds[round];
+
+        const warnBox = document.getElementById("weaponWarning");
+        let effectiveRoundMod = 1.0;
+        if (roundMod === null) {
+            warnBox.style.display = "block";
+            effectiveRoundMod = 0;
+        } else {
+            warnBox.style.display = "none";
+            effectiveRoundMod = roundMod;
+        }
+
+        const boosterVal = parseFloat(document.getElementById("booster").value) || 0;
+        const warriorPack = document.getElementById("warriorPack").checked ? 0.20 : 0;
+        const boosterMult = 1 + boosterVal + warriorPack;
+
+        const ne = document.getElementById("naturalEnemy").checked ? 0.10 : 0;
+        const mu = parseFloat(document.getElementById("muBonus").value) || 0;
+        const surr = parseFloat(document.getElementById("surrounded").value) || 0;
+        const epic = document.getElementById("epicBattle").checked ? 0.15 : 0;
+        const domCheckbox = document.getElementById("domination");
+        domCheckbox.disabled = (round !== 3);
+        const dom = (round === 3 && domCheckbox.checked) ? 0.03 : 0;
+
+        const modifiersMult = 1 + ne + mu + surr + epic + dom;
+
+        const equipPct = Math.max(0, parseFloat(document.getElementById("equipment").value) || 0);
+        const equipMult = 1 + (equipPct / 100);
+
+        let dmg = (coreBase * wData.mult * boosterMult * modifiersMult * equipMult * catchupMult) + wData.flat;
+
+        if (document.getElementById("allianceCod").checked) dmg *= 1.05;
+        if (document.getElementById("artillery").checked) dmg *= 1.05;
+
+        dmg *= effectiveRoundMod;
+
+        if (document.getElementById("dsDestroyed").checked) dmg *= 1.03;
+
+        if (document.getElementById("rwSurvivor").checked) dmg *= 1.10;
+        if (document.getElementById("rwPack").checked) dmg *= 1.20;
+        const rwStress = parseFloat(document.getElementById("rwStress").value) || 0;
+        if (rwStress > 0) dmg *= (1 + rwStress);
+
+        const disasterPct = Math.min(15, Math.max(0, parseFloat(document.getElementById("penDisaster").value) || 0));
+        let dsPct = parseFloat(document.getElementById("penDs").value) || 0;
+        if (dsPct > 0 && document.getElementById("ultraDefensive").checked) {
+            dsPct += 10;
+        }
+        const nonCoreRegions = Math.max(0, parseInt(document.getElementById("penNonCore").value, 10) || 0);
+        const nonCorePct = Math.min(90, nonCoreRegions * 0.5);
+        document.getElementById("nonCoreInfo").textContent = `Penal: -${nonCorePct.toFixed(1)}% (Max 90%)`;
+
+        let pooledPenaltyPct = disasterPct + dsPct + nonCorePct;
+        if (document.getElementById("wiperActive").checked) {
+            pooledPenaltyPct = 0;
+        } else if (document.getElementById("powerfulPerk").checked) {
+            pooledPenaltyPct = pooledPenaltyPct / 2;
+        }
+
+        const judgePct = parseFloat(document.getElementById("penJudge").value) || 0;
+        let firstPenaltyBlock = pooledPenaltyPct;
+        if (judgePct === 50) {
+            firstPenaltyBlock += 50;
+        }
+
+        if (firstPenaltyBlock > 0) {
+            dmg *= Math.max(0, 1 - (firstPenaltyBlock / 100));
+        }
+        if (judgePct === 20) {
+            dmg *= 0.80;
+        }
+        if (document.getElementById("penCitizenship").checked) {
+            dmg *= 0.80;
+        }
+
+        const hitsPerItem = parseInt(document.getElementById("hits").value, 10) || 10;
+        const weaponQty = Math.max(1, parseInt(document.getElementById("weaponQty").value, 10) || 1);
+        const totalHits = hitsPerItem * weaponQty;
+        const totalEnergy = totalHits * 10;
+
+        const dmgPerHit = effectiveRoundMod === 0 ? 0 : Math.ceil(dmg);
+        const dmgPerItem = dmgPerHit * hitsPerItem;
+        const totalDmg = dmgPerHit * totalHits;
+
+        const roundNames = { 1: "Round 1 (Urban)", 2: "Round 2 (Land)", 3: "Round 3 (Air)" };
+        document.getElementById("resHit").textContent = `${formatNum(dmgPerHit)} DMG`;
+        document.getElementById("resHitsPerItem").textContent = hitsPerItem;
+        document.getElementById("resPerItem").textContent = `${formatNum(dmgPerItem)} DMG`;
+        document.getElementById("resQtyLabel").textContent = formatNum(weaponQty);
+        document.getElementById("resTotalHitsLabel").textContent = formatNum(totalHits);
+        document.getElementById("resTotal").textContent = `${formatNum(totalDmg)} DMG`;
+        document.getElementById("resEnergyInfo").textContent = `Potrebna energija: ${formatNum(totalEnergy)}`;
+        document.getElementById("qtySummaryInfo").textContent =
+            `Ukupno udaraca: ${formatNum(totalHits)} | Ukupno energije: ${formatNum(totalEnergy)}`;
+        document.getElementById("resBaseInfo").textContent = `Base (bez oružja): ${formatNum(coreBase)}`;
+        document.getElementById("resRoundInfo").textContent = `Runda: ${roundNames[round]} | Round Mod: ${effectiveRoundMod === 0 ? 'N/A' : 'x' + effectiveRoundMod}`;
+
+        document.getElementById("formulaBreakdown").innerHTML = `
+            <div class="b-pill"><strong>XP Part:</strong> ${formatNum(xpPart)}</div>
+            <div class="b-pill"><strong>Rank (#${rank}):</strong> x${rankMult.toFixed(2)}</div>
+            <div class="b-pill"><strong>Base Core:</strong> ${formatNum(coreBase)}</div>
+            <div class="b-pill"><strong>Weapon:</strong> x${wData.mult} ${wData.flat ? '(+40M)' : ''}</div>
+            <div class="b-pill"><strong>Booster + Pack:</strong> x${boosterMult.toFixed(2)}</div>
+            <div class="b-pill"><strong>Additive Mods:</strong> x${modifiersMult.toFixed(2)}</div>
+            <div class="b-pill"><strong>Equipment:</strong> x${equipMult.toFixed(4)}</div>
+            <div class="b-pill"><strong>Catch-up:</strong> x${catchupMult.toFixed(5)}</div>
+            <div class="b-pill"><strong>Komada × Hits:</strong> ${formatNum(weaponQty)} × ${hitsPerItem} = ${formatNum(totalHits)}</div>
+        `;
+    }
+
+    function resetForm() {
+        document.getElementById("xp").value = 1000000;
+        document.getElementById("playerLevel").value = 1;
+        document.getElementById("strength").value = 30000;
+        document.getElementById("rankPoints").value = 37000000;
+        rankSelect.value = "60";
+        document.getElementById("equipment").value = 0;
+        document.getElementById("round").value = "3";
+        document.getElementById("hits").value = "10";
+        document.getElementById("weaponQty").value = 1;
+        document.getElementById("weapon").value = "a_q5";
+        document.getElementById("booster").value = "0";
+        document.getElementById("muBonus").value = "0";
+        document.getElementById("surrounded").value = "0";
+        document.getElementById("rwStress").value = "0";
+        document.getElementById("penDisaster").value = 0;
+        document.getElementById("penDs").value = "0";
+        document.getElementById("penNonCore").value = 0;
+        document.getElementById("penJudge").value = "0";
+
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+        calculate();
+    }
+
+    function loadWikiExample1() {
+        resetForm();
+        document.getElementById("round").value = "3";
+        document.getElementById("weapon").value = "a_q5";
+        calculate();
+    }
+    function loadWikiExample2() {
+        resetForm();
+        document.getElementById("round").value = "1";
+        document.getElementById("weapon").value = "w_q6";
+        calculate();
+    }
+    function loadWikiExample3() {
+        resetForm();
+        document.getElementById("round").value = "3";
+        document.getElementById("weapon").value = "a_q5";
+        document.getElementById("booster").value = "0.50";
+        document.getElementById("naturalEnemy").checked = true;
+        document.getElementById("epicBattle").checked = true;
+        calculate();
+    }
+
+    document.querySelectorAll("input, select").forEach(el => {
+        if (el.id !== "rankPoints" && el.id !== "rankSelect") {
+            el.addEventListener("input", calculate);
+            el.addEventListener("change", calculate);
+        }
+    });
+
+    calculate();
+</script>
+</body>
+</html>
